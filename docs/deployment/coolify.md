@@ -1,13 +1,13 @@
 # Deploy the RAG stack with Coolify
 
-Keep the API and data plane private while routing the admin browser surface through Coolify's proxy and Cloudflare Access. For the current test, only `rag-adminapp` receives the public hostname `admin-rag.kitin.es`; the API, PostgreSQL, and llama.cpp remain without public domains or host-published ports. Every container joins Coolify's predefined network, so keeping data services off the client integration surface is a policy, not an enforced network boundary.
+Keep the API and data plane private while routing the admin browser surface through Coolify's proxy and Cloudflare Access. For the current test, only `rag-adminapp` receives the public hostname `admin-rag.example.com`; the API, PostgreSQL, and llama.cpp remain without public domains or host-published ports. Every container joins Coolify's predefined network, so keeping data services off the client integration surface is a policy, not an enforced network boundary.
 
 This guide is the Coolify adapter of the [environment contract](environment-contract.md). The stack contract and the client integration contract live in that document; everything here is how one platform instantiates them, and no part of it is required by the application code.
 
 ## Quick path
 
 1. Create a Coolify **Service Stack** from this repository using `compose.coolify.yaml`.
-2. Add the required deployment secrets and matching immutable image references in Coolify (see [Image publication, verification, and rollback](#image-publication-verification-and-rollback)). In Coolify **Domains**, route HTTPS `admin-rag.kitin.es` to service `rag-adminapp` on internal port `8080`, and protect that hostname with Cloudflare Access. Keep the API/data services without domains or host-published ports; see the [AdminApp runbook](adminapp-mvp.md).
+2. Add the required deployment secrets and matching immutable image references in Coolify (see [Image publication, verification, and rollback](#image-publication-verification-and-rollback)). In Coolify **Domains**, route HTTPS `admin-rag.example.com` to service `rag-adminapp` on internal port `8080`, and protect that hostname with Cloudflare Access. Keep the API/data services without domains or host-published ports; see the [AdminApp runbook](adminapp-mvp.md).
 3. Wait for `rag-model-download` and `rag-migrate` to complete successfully; llama.cpp, the API, and `rag-adminapp` must become healthy.
 4. Enable **Connect to Predefined Network** on both the RAG and client service stacks. On that shared network the API answers to its service name, so set `RAG_API_BASE_URL=http://rag-api:8080` in the client stack's environment.
 
@@ -70,7 +70,7 @@ Do not bypass the migration with direct SQL. A later release must provide a deli
 
 ## Private cross-stack procedure
 
-1. Keep `rag-api` and the data/model services without domains or host-published ports. The sole routed service is `rag-adminapp`: add `https://admin-rag.kitin.es` in Coolify's **Domains** configuration, select `rag-adminapp`, and target internal port `8080`. This proxy route does not publish a Docker host port; Cloudflare Access must guard the hostname.
+1. Keep `rag-api` and the data/model services without domains or host-published ports. The sole routed service is `rag-adminapp`: add `https://admin-rag.example.com` in Coolify's **Domains** configuration, select `rag-adminapp`, and target internal port `8080`. This proxy route does not publish a Docker host port; Cloudflare Access must guard the hostname.
 2. Deploy the RAG stack. On the shared network the API resolves by its service name, `rag-api`. Verify that a client container resolves it (`getent hosts rag-api`) instead of assuming the Coolify-generated container name resolves across stacks; field verification showed the long generated name resolving only inside the stack's own Compose project.
 3. In the RAG service stack settings, enable **Connect to Predefined Network**.
 4. In each approved client stack, enable the same option.
